@@ -39,11 +39,11 @@ def as_markdown(report: dict) -> str:
             ]
         )
     for group in report["groups"]:
-        signature = ", ".join(group["types"])
+        signature = ", ".join(_cell(kind) for kind in group["types"])
         unit = "test" if group["count"] == 1 else "tests"
         lines.extend(
             [
-                f"## {group['outcome'].title()}: {_cell(signature)} ({group['count']} {unit})",
+                f"## {group['outcome'].title()}: {signature} ({group['count']} {unit})",
                 "",
                 "| Report | Suite | Class | Test |",
                 "| --- | --- | --- | --- |",
