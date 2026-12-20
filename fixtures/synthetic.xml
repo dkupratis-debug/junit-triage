@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Fictional Paperlane QA" tests="7">
+  <testsuite name="api" tests="4">
+    <testcase classname="Tickets" name="test_create_ticket" />
+    <testcase classname="Tickets" name="test_reject_blank_title"><failure type="AssertionError" message="SYNTHETIC_DETAIL_DO_NOT_EXPORT">Fictional expected 422, got 201.</failure><system-out>SYNTHETIC_STDOUT_DO_NOT_EXPORT</system-out></testcase>
+    <testcase classname="Tickets" name="test_reject_invalid_priority"><failure type="AssertionError">Fictional assertion details.</failure></testcase>
+    <testcase classname="Auth" name="test_login_timeout"><error type="TimeoutError">SYNTHETIC_ERROR_DO_NOT_EXPORT</error><system-err>SYNTHETIC_STDERR_DO_NOT_EXPORT</system-err></testcase>
+  </testsuite>
+  <testsuite name="ui" tests="3">
+    <testsuite name="forms" tests="2">
+      <testcase classname="TicketForm" name="test_keyboard_submit" />
+      <testcase classname="TicketForm" name="test_optional_upload"><skipped message="Fictional feature disabled" /></testcase>
+    </testsuite>
+    <testcase classname="Navigation" name="test_help_link" />
+  </testsuite>
+</testsuites>

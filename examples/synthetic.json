@@ -1,0 +1,66 @@
+{
+  "groups": [
+    {
+      "cases": [
+        {
+          "classname": "Auth",
+          "name": "test_login_timeout",
+          "source": "synthetic.xml",
+          "suite": [
+            "api"
+          ]
+        }
+      ],
+      "count": 1,
+      "outcome": "error",
+      "types": [
+        "TimeoutError"
+      ]
+    },
+    {
+      "cases": [
+        {
+          "classname": "Tickets",
+          "name": "test_reject_blank_title",
+          "source": "synthetic.xml",
+          "suite": [
+            "api"
+          ]
+        },
+        {
+          "classname": "Tickets",
+          "name": "test_reject_invalid_priority",
+          "source": "synthetic.xml",
+          "suite": [
+            "api"
+          ]
+        }
+      ],
+      "count": 2,
+      "outcome": "failure",
+      "types": [
+        "AssertionError"
+      ]
+    }
+  ],
+  "schema_version": 1,
+  "sources": [
+    {
+      "name": "synthetic.xml",
+      "suites": 3,
+      "tests": 7
+    }
+  ],
+  "summary": {
+    "error": 1,
+    "failure": 2,
+    "failure_groups": 2,
+    "files": 1,
+    "passed": 3,
+    "skipped": 1,
+    "suites": 3,
+    "tests": 7,
+    "unknown": 0
+  },
+  "warnings": []
+}

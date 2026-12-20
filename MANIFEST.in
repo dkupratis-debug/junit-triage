@@ -1,0 +1,4 @@
+include LICENSE README.md SECURITY.md
+recursive-include fixtures *.xml
+recursive-include examples *.md *.json
+recursive-include tests *.py
