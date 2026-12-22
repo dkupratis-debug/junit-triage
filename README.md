@@ -1,5 +1,8 @@
 # junit-triage
 
+[![CI](https://github.com/dkupratis-debug/junit-triage/actions/workflows/ci.yml/badge.svg)](https://github.com/dkupratis-debug/junit-triage/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 **Which failing tests should you inspect together?** Turn JUnit XML into a small, reproducible triage report without copying raw test logs into it.
 
 This Python CLI counts actual test cases, groups failures and errors by their reported exception types, and writes Markdown or JSON. It is a single-run triage tool. A shared exception type is a useful starting point for investigation, **not proof of a shared root cause**.
