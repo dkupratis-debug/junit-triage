@@ -4,6 +4,15 @@
 
 This Python CLI counts actual test cases, groups failures and errors by their reported exception types, and writes Markdown or JSON. It is a single-run triage tool. A shared exception type is a useful starting point for investigation, **not proof of a shared root cause**.
 
+## Demo
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/demo-poster.png">
+  <img src="docs/demo.gif" alt="Terminal demo of junit-triage on the fictional fixtures/synthetic.xml report. The Markdown summary counts 1 report, 3 suites and 7 tests: 3 passed, 2 failures, 1 error, 1 skipped and 0 unknown. Failures and errors are grouped by exception type: Error TimeoutError lists Auth.test_login_timeout, and Failure AssertionError lists Tickets.test_reject_blank_title and Tickets.test_reject_invalid_priority. The same file is then summarized as JSON with those two groups, schema_version 1, and matching summary counts.">
+</picture>
+
+The clip runs `junit-triage fixtures/synthetic.xml`, holds on the Markdown report grouped by `TimeoutError` and `AssertionError`, then runs `junit-triage fixtures/synthetic.xml --format json` and holds on the JSON summary counts. The fixture is the fictional sample already in this repository.
+
 ## Try a fictional report
 
 Requires Python 3.12 or newer. From this repository's folder, in PowerShell:
