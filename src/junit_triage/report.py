@@ -83,6 +83,16 @@ def _case(element: Element, source: str, suite: tuple[str, ...], warnings: list)
         )
         if not present:
             outcome = "unknown"
+    if not present and element.get("status") not in {None, "run"}:
+        outcome = "unknown"
+        warnings.append(
+            {
+                "source": source,
+                "code": "unsupported-status",
+                "message": f"Test {name!r} has an unsupported status attribute; "
+                "counted as unknown.",
+            }
+        )
     types = (
         tuple(
             sorted(
@@ -149,6 +159,8 @@ def _parse(path: Path) -> tuple[list[Case], dict, list[dict]]:
             suite_count += 1
             suite = (*suite, label(element.get("name", "(unnamed suite)")))
         if kind in {"testsuite", "testsuites"}:
+            if any(tag(child) in {"error", "failure", "skipped"} for child in element):
+                raise ReportError(f"{source}: suite-level outcome markers are unsupported")
             starts[id(element)] = len(cases)
             stack.append((element, suite, depth, True))
         if kind == "testcase":

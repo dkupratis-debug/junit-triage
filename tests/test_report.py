@@ -115,6 +115,100 @@ def test_retry_extensions_without_final_outcome_are_unknown(tmp_path, marker):
     assert result["warnings"][0]["code"] == "retry-extension"
 
 
+@pytest.mark.parametrize("attribute", ["", ' status="run"'])
+def test_absent_or_exact_run_status_attribute_preserves_implicit_pass(tmp_path, attribute):
+    result = summarize([xml(tmp_path, f"<testsuite><testcase{attribute}/></testsuite>")])
+    assert result["summary"]["tests"] == result["summary"]["passed"] == 1
+    assert result["summary"]["unknown"] == 0
+    assert result["warnings"] == []
+
+
+@pytest.mark.parametrize("status", ["notrun", "unexpected", "", "RUN", " run ", "passed"])
+def test_other_status_attributes_are_unknown_without_inventing_cases(tmp_path, status):
+    result = summarize(
+        [xml(tmp_path, f'<testsuite tests="1"><testcase status="{status}"/></testsuite>')]
+    )
+    summary = result["summary"]
+    assert summary["tests"] == summary["unknown"] == 1
+    assert summary["passed"] == summary["failure"] == summary["error"] == summary["skipped"] == 0
+    assert result["groups"] == []
+    assert [note["code"] for note in result["warnings"]] == ["unsupported-status"]
+
+
+def test_unsupported_status_attribute_is_not_exported(tmp_path):
+    result = summarize(
+        [
+            xml(
+                tmp_path,
+                '<testsuite><testcase name="safe" status="SYNTHETIC_PRIVATE_STATUS">'
+                "<system-out>SYNTHETIC_PRIVATE_OUTPUT</system-out></testcase></testsuite>",
+            )
+        ]
+    )
+    assert result["summary"]["unknown"] == 1
+    assert result["warnings"][0]["code"] == "unsupported-status"
+    assert "SYNTHETIC_PRIVATE" not in str(result)
+
+
+@pytest.mark.parametrize("marker", ["failure", "error", "skipped"])
+def test_explicit_child_outcomes_take_precedence_over_status_attribute(tmp_path, marker):
+    result = summarize(
+        [
+            xml(
+                tmp_path,
+                '<testsuite><testcase status="SYNTHETIC_PRIVATE_STATUS">'
+                f'<{marker} type="ExampleType" message="SYNTHETIC_PRIVATE_MESSAGE">'
+                f"SYNTHETIC_PRIVATE_BODY</{marker}></testcase></testsuite>",
+            )
+        ]
+    )
+    assert result["summary"]["tests"] == result["summary"][marker] == 1
+    assert result["summary"]["passed"] == result["summary"]["unknown"] == 0
+    assert result["warnings"] == []
+    assert "SYNTHETIC_PRIVATE" not in str(result)
+
+
+@pytest.mark.parametrize("marker", ["failure", "error", "skipped"])
+@pytest.mark.parametrize("placement", ["with-case", "empty-suite", "root", "nested-namespaced"])
+def test_suite_level_outcomes_fail_closed_without_exporting_diagnostics(
+    tmp_path, marker, placement
+):
+    outcome = (
+        f'<{marker} type="SYNTHETIC_PRIVATE_TYPE" message="SYNTHETIC_PRIVATE_MESSAGE">'
+        f"SYNTHETIC_PRIVATE_BODY</{marker}>"
+    )
+    if placement == "with-case":
+        body = f'<testsuite><testcase name="ordinary"/>{outcome}</testsuite>'
+    elif placement == "empty-suite":
+        body = f"<testsuite>{outcome}</testsuite>"
+    elif placement == "root":
+        body = f"<testsuites>{outcome}</testsuites>"
+    else:
+        body = f'<testsuites xmlns="urn:junit"><testsuite>{outcome}</testsuite></testsuites>'
+    with pytest.raises(ReportError) as error:
+        summarize([xml(tmp_path, body)])
+    assert str(error.value) == "report.xml: suite-level outcome markers are unsupported"
+    assert "SYNTHETIC_PRIVATE" not in str(error.value)
+
+
+def test_outcome_like_diagnostic_children_are_still_ignored(tmp_path):
+    result = summarize(
+        [
+            xml(
+                tmp_path,
+                '<testsuite><testcase name="ordinary"/>'
+                "<system-out><![CDATA[<error>SYNTHETIC_PRIVATE_CDATA</error>]]></system-out>"
+                "<system-err><failure>SYNTHETIC_PRIVATE_BODY</failure></system-err>"
+                '<properties><property name="example"><skipped/></property></properties>'
+                "</testsuite>",
+            )
+        ]
+    )
+    assert result["summary"]["tests"] == result["summary"]["passed"] == 1
+    assert result["warnings"] == []
+    assert "SYNTHETIC_PRIVATE" not in str(result)
+
+
 def test_misleading_declared_counts_do_not_replace_actuals(tmp_path):
     result = summarize(
         [

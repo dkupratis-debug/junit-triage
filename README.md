@@ -1,7 +1,10 @@
 # junit-triage
 
 [![CI](https://github.com/dkupratis-debug/junit-triage/actions/workflows/ci.yml/badge.svg)](https://github.com/dkupratis-debug/junit-triage/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/dkupratis-debug/junit-triage/actions/workflows/codeql.yml/badge.svg)](https://github.com/dkupratis-debug/junit-triage/actions/workflows/codeql.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+[Portfolio](https://dkupratis-debug.github.io/)
 
 **Which failing tests should you inspect together?** Turn JUnit XML into a small, reproducible triage report without copying raw test logs into it.
 
@@ -52,11 +55,14 @@ After activating your virtual environment, or using the full executable path abo
 junit-triage unit.xml integration.xml
 junit-triage unit.xml --format json --output triage.json
 junit-triage unit.xml --fail-on-findings
+junit-triage unit.xml --fail-on-findings --fail-on-warnings
 ```
 
 - Input files are explicit. The tool does not scan folders, fetch URLs, upload data or contact an API. Parse-time external references are refused.
-- Output goes to stdout unless `--output` is set. The destination must be a **new file**; an existing file is never overwritten.
-- Exit **0** means the report was generated, even if tests failed. With `--fail-on-findings`, failures, errors or unknown outcomes produce exit **1** after generating the report. Invalid input or an output error produces exit **2**.
+- Output goes to stdout unless `--output` is set. The destination must be a **new file**; an existing file is never overwritten, even when another writer creates it during generation.
+- File output is staged in the destination directory and published only after the complete output closes successfully. This requires filesystem hard-link support (for example, NTFS or ext4); unsupported filesystems return exit 2 without a copy/replace fallback. It is not a power-loss durability guarantee. A failed temporary-file cleanup can leave a `.junit-triage-*.tmp` file; if publication already succeeded, the CLI warns and preserves the complete report and its normal exit status.
+- Exit **0** means the report was generated, even if tests failed. With `--fail-on-findings`, failures, errors or unknown outcomes produce exit **1** after generating the report. Invalid input or an output error produces exit **2**, including a downstream command closing its output pipe before the report is written.
+- `--fail-on-warnings` additionally lets CI reject warning-only reports, including empty reports and inconsistent declared counts, with exit **1** after writing the report. Combine it with `--fail-on-findings` to check both conditions; malformed input/output errors still take precedence with exit **2**.
 - All inputs must parse before any report is written. A malformed second file does not leave a misleading summary of only the first file.
 - Files referring to the same resolved path are counted once. Repeated testcase elements remain separate observations; this tool does not silently deduplicate retries by name.
 
@@ -75,10 +81,13 @@ Testcase children determine the outcome:
 | `error` | Error, usually a test setup/execution problem |
 | `skipped` | Skipped |
 | Retry/flaky extensions without a standard final outcome | Unknown, with a warning |
+| A `status` attribute other than `run`, without a standard final outcome | Unknown, with a warning |
 
 Conflicting standard markers generate a warning and use **error → failure → skipped** precedence, so a failure is not counted as a pass. Multiple markers of the same kind still count as one testcase; their sorted unique type names form the group signature. Missing type attributes use `(unspecified)`.
 
 Reported suite `tests`, `failures`, `errors` and `skipped` attributes are checked against the actual descendants. Invalid or inconsistent values produce warnings; they never replace observed totals. Empty reports get an explicit warning. No failure groups alone does **not** prove the test run was complete or healthy.
+
+Direct suite-level `error`, `failure` or `skipped` elements are rejected as unsupported input, rather than ignored or turned into invented testcases. Testcase-level standard outcome children retain precedence over a producer-specific `status` attribute. For example, `status="notrun"` alone is unknown, but an explicit `skipped` child is skipped. Raw status values and diagnostic bodies are not exported.
 
 Output order is stable across input ordering and testcase ordering. There are no timestamps or machine-specific absolute paths in reports. JSON includes `schema_version: 1`, summary counts, source basenames, grouped case references and warnings. Suite paths are arrays in JSON to avoid ambiguity when a suite name itself contains `/`.
 
@@ -114,9 +123,10 @@ From this repository's folder, in PowerShell:
 .\.venv\Scripts\python -m ruff check .
 .\.venv\Scripts\python -m ruff format --check .
 .\.venv\Scripts\python -m build
+.\.venv\Scripts\python scripts/check_wheel.py
 ```
 
-CI runs tests, lint, formatting and package builds on Python 3.12 and 3.13. A separate CodeQL workflow analyzes Python and GitHub Actions source without building the project. Both workflows run only on pushes and pull requests, use full commit pins, and disable checkout credential persistence. CI has read-only repository permissions; only the CodeQL analysis job also has `security-events: write` to upload its findings. There is no scheduled workflow or package-publishing step.
+CI runs tests, lint, formatting and package builds on Linux with Python 3.12 and 3.13. A Windows/Python 3.13 job exercises tests, package builds and output-file behavior. Each job installs the built wheel into a temporary location and verifies its module entry point, fixture counts and refusal to overwrite an existing output outside the source checkout. A separate CodeQL workflow analyzes Python and GitHub Actions source without building the project. Both workflows run only on pushes and pull requests, use full commit pins, and disable checkout credential persistence. CI has read-only repository permissions; only the CodeQL analysis job also has `security-events: write` to upload its findings. There is no scheduled workflow or package-publishing step.
 
 Tests cover totals and grouping, nested/namespaced XML, misleading counters, duplicate inputs and case names, contradictory outcomes, retry extensions, malformed XML, XML security restrictions, resource bounds, safe output, CLI exit codes and output-file protection.
 
