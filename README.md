@@ -2,11 +2,22 @@
 
 [![CI](https://github.com/dkupratis-debug/junit-triage/actions/workflows/ci.yml/badge.svg)](https://github.com/dkupratis-debug/junit-triage/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/dkupratis-debug/junit-triage/actions/workflows/codeql.yml/badge.svg)](https://github.com/dkupratis-debug/junit-triage/actions/workflows/codeql.yml)
-[Follow Dave on GitHub](https://github.com/dkupratis-debug) · [Portfolio](https://dkupratis-debug.github.io/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+[Portfolio](https://dkupratis-debug.github.io/)
 
 **Which failing tests should you inspect together?** Turn JUnit XML into a small, reproducible triage report without copying raw test logs into it.
 
 This Python CLI counts actual test cases, groups failures and errors by their reported exception types, and writes Markdown or JSON. It is a single-run triage tool. A shared exception type is a useful starting point for investigation, **not proof of a shared root cause**.
+
+## Demo
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/demo-poster.png">
+  <img src="docs/demo.gif" alt="Terminal demo of junit-triage on the fictional fixtures/synthetic.xml report. The Markdown summary counts 1 report, 3 suites and 7 tests: 3 passed, 2 failures, 1 error, 1 skipped and 0 unknown. Failures and errors are grouped by exception type: Error TimeoutError lists Auth.test_login_timeout, and Failure AssertionError lists Tickets.test_reject_blank_title and Tickets.test_reject_invalid_priority. The same file is then summarized as JSON with those two groups, schema_version 1, and matching summary counts.">
+</picture>
+
+The clip runs `junit-triage fixtures/synthetic.xml`, holds on the Markdown report grouped by `TimeoutError` and `AssertionError`, then runs `junit-triage fixtures/synthetic.xml --format json` and holds on the JSON summary counts. The fixture is the fictional sample already in this repository.
 
 ## Try a fictional report
 
@@ -50,7 +61,7 @@ junit-triage unit.xml --fail-on-findings --fail-on-warnings
 - Input files are explicit. The tool does not scan folders, fetch URLs, upload data or contact an API. Parse-time external references are refused.
 - Output goes to stdout unless `--output` is set. The destination must be a **new file**; an existing file is never overwritten, even when another writer creates it during generation.
 - File output is staged in the destination directory and published only after the complete output closes successfully. This requires filesystem hard-link support (for example, NTFS or ext4); unsupported filesystems return exit 2 without a copy/replace fallback. It is not a power-loss durability guarantee. A failed temporary-file cleanup can leave a `.junit-triage-*.tmp` file; if publication already succeeded, the CLI warns and preserves the complete report and its normal exit status.
-- Exit **0** means the report was generated, even if tests failed. With `--fail-on-findings`, failures, errors or unknown outcomes produce exit **1** after generating the report. Invalid input or an output error produces exit **2**.
+- Exit **0** means the report was generated, even if tests failed. With `--fail-on-findings`, failures, errors or unknown outcomes produce exit **1** after generating the report. Invalid input or an output error produces exit **2**, including a downstream command closing its output pipe before the report is written.
 - `--fail-on-warnings` additionally lets CI reject warning-only reports, including empty reports and inconsistent declared counts, with exit **1** after writing the report. Combine it with `--fail-on-findings` to check both conditions; malformed input/output errors still take precedence with exit **2**.
 - All inputs must parse before any report is written. A malformed second file does not leave a misleading summary of only the first file.
 - Files referring to the same resolved path are counted once. Repeated testcase elements remain separate observations; this tool does not silently deduplicate retries by name.

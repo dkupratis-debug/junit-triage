@@ -11,6 +11,24 @@ from junit_triage.render import as_json, as_markdown
 from junit_triage.report import ReportError, summarize
 
 
+def _discard_failed_stdout() -> None:
+    """Prevent buffered output from failing again during interpreter shutdown."""
+    if sys.stdout is not sys.__stdout__:
+        # An embedded caller owns its replacement stream and may keep using it.
+        return
+    try:
+        descriptor = sys.stdout.fileno()
+    except (AttributeError, OSError, ValueError):
+        # Embedded callers may provide a stream without an OS descriptor.
+        return
+    try:
+        with open(os.devnull, "wb") as sink:
+            os.dup2(sink.fileno(), descriptor)
+    except OSError:
+        # Preserve the original sanitized output error if cleanup is unavailable.
+        pass
+
+
 def _write_new_output(destination: Path, output: str) -> None:
     temporary = None
     published = False
@@ -88,7 +106,10 @@ def main(argv: list[str] | None = None) -> int:
                 else:
                     sys.stdout.write(output)
                     sys.stdout.flush()
-            except (OSError, UnicodeEncodeError):
+            except OSError:
+                _discard_failed_stdout()
+                raise ReportError("cannot write output") from None
+            except UnicodeEncodeError:
                 raise ReportError("cannot write output") from None
     except ReportError as error:
         print(f"junit-triage: {error}", file=sys.stderr)

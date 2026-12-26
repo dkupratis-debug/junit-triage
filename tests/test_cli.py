@@ -126,6 +126,28 @@ def test_stdout_failures_are_sanitized(monkeypatch, capsys, failing_operation):
     assert captured.err == "junit-triage: cannot write output\n"
 
 
+def test_embedded_output_error_does_not_take_over_callers_descriptor(tmp_path, monkeypatch, capsys):
+    destination = tmp_path / "host-output.txt"
+    with destination.open("wb", buffering=0) as host:
+
+        class EmbeddedStdout:
+            def fileno(self):
+                return host.fileno()
+
+            def write(self, text):
+                raise OSError("synthetic temporary output failure")
+
+        host.write(b"before\n")
+        with monkeypatch.context() as patch:
+            patch.setattr("sys.stdout", EmbeddedStdout())
+            assert main([str(FIXTURE)]) == 2
+        host.write(b"after\n")
+    assert destination.read_bytes() == b"before\nafter\n"
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == "junit-triage: cannot write output\n"
+
+
 @pytest.mark.parametrize("failing_operation", ["write", "flush"])
 def test_text_stdout_encoding_failure_is_sanitized(
     tmp_path, monkeypatch, capsys, failing_operation
